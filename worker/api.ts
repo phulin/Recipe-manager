@@ -1,6 +1,7 @@
 import type { RecipeInput } from "../shared/types";
 import { clearSessionCookie, createSessionCookie, isAuthenticated, verifyPassword } from "./auth";
 import type { Env } from "./env";
+import { manageShare } from "./share";
 import * as store from "./store";
 import { HttpError, json } from "./util";
 
@@ -15,6 +16,10 @@ async function body<T>(req: Request): Promise<T> {
   } catch {
     throw new HttpError(400, "Invalid JSON body");
   }
+}
+
+for (const method of ["GET", "POST", "DELETE"]) {
+  route(method, "/api/recipes/:id/share", async ({ env, params }) => json(await manageShare(env, params.id!, method)));
 }
 
 // --- Recipes -------------------------------------------------------------------

@@ -4,6 +4,7 @@ import { isAuthenticated } from "./auth";
 import type { Env } from "./env";
 import { handleMcp } from "./mcp";
 import { handleAuthorize } from "./oauth";
+import { sharedRecipe } from "./share";
 import { recipePreview } from "./preview";
 import { getImage } from "./store";
 import { safeEqual } from "./util";
@@ -68,6 +69,7 @@ export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
 
+    if (url.pathname.startsWith("/share/")) return sharedRecipe(request, env);
     if (url.pathname.startsWith("/r/")) return recipePreview(request, env);
 
     // Optional static key for agents that can't do OAuth (e.g. a self-hosted agent).

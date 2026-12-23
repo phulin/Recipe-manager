@@ -89,6 +89,8 @@ export const api = {
     const qs = new URLSearchParams(Object.entries(params).filter(([, v]) => v) as [string, string][]).toString();
     return request<RecipeSummary[]>("GET", `/api/recipes${qs ? `?${qs}` : ""}`);
   },
+  share: (id: string, method: "GET" | "POST" | "DELETE") =>
+    request<{ path: string | null }>(method, `/api/recipes/${id}/share`),
   recipeBySlug: (slug: string) => request<Recipe>("GET", `/api/recipes/slug/${encodeURIComponent(slug)}`),
   createRecipe: (input: RecipeInput) => request<Recipe>("POST", "/api/recipes", input),
   updateRecipe: (id: string, input: RecipeInput) => request<Recipe>("PATCH", `/api/recipes/${id}`, input),

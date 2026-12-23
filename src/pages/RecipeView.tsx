@@ -1,8 +1,9 @@
-import { ArrowLeft, CalendarPlus, ChefHat, Copy, ExternalLink, Heart, Link2, MoreHorizontal, Pencil, Trash2, UtensilsCrossed } from "lucide-react";
+import { ArrowLeft, CalendarPlus, ChefHat, Copy, ExternalLink, Heart, Link2, Share2, MoreHorizontal, Pencil, Trash2, UtensilsCrossed } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { formatAmount, formatMinutes } from "../../shared/ingredients";
 import type { Ingredient, Recipe } from "../../shared/types";
 import { AddToPlanSheet, ServingsStepper } from "../components/PlanSheet";
+import { ShareRecipe } from "../components/ShareRecipe";
 import { StepText } from "../components/StepText";
 import { Menu, RecipePhoto, Stars } from "../components/ui";
 import { recipePath } from "../../shared/recipeLinks";
@@ -57,6 +58,7 @@ export function RecipeView({ slug }: { slug: string }) {
   const { data: recipe, error, mutate } = useRecipe(slug);
   const [servings, setServings] = useState<number | null>(null);
   const [checked, setChecked] = useState<Set<number>>(new Set());
+  const [sharing, setSharing] = useState(false);
   const [planning, setPlanning] = useState(false);
 
   useEffect(() => {
@@ -114,7 +116,7 @@ export function RecipeView({ slug }: { slug: string }) {
     const url = new URL(recipePath(recipe), location.origin).href;
     try {
       await navigator.clipboard.writeText(url);
-      toast("Recipe link copied");
+      toast("Household link copied");
     } catch {
       window.prompt("Copy this recipe link", url);
     }
@@ -151,11 +153,13 @@ export function RecipeView({ slug }: { slug: string }) {
 
   return (
     <article>
+      {sharing ? <ShareRecipe id={recipe.id} title={recipe.title} onClose={() => setSharing(false)} /> : null}
       <div className="recipe-top">
         <button className="icon-btn outlined" onClick={() => back("/")} aria-label="Back">
           <ArrowLeft size={22} />
         </button>
         <div className="row">
+          <button className="btn small" onClick={() => setSharing(true)}><Share2 size={18} /> Share</button>
           <button className="icon-btn outlined" onClick={() => patch({ favorite: !recipe.favorite })} aria-pressed={recipe.favorite} aria-label={recipe.favorite ? "Remove from favorites" : "Add to favorites"} style={{ color: recipe.favorite ? "var(--chili)" : undefined }}>
             <Heart size={21} fill={recipe.favorite ? "currentColor" : "none"} />
           </button>
@@ -178,7 +182,7 @@ export function RecipeView({ slug }: { slug: string }) {
                   <UtensilsCrossed size={19} /> Mark as cooked today
                 </button>
                 <button role="menuitem" onClick={() => (close(), void copyLink())}>
-                  <Link2 size={19} /> Copy recipe link
+                  <Link2 size={19} /> Copy household link
                 </button>
                 <button role="menuitem" onClick={() => (close(), void duplicate())}>
                   <Copy size={19} /> Duplicate and edit

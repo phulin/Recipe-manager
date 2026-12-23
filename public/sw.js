@@ -46,6 +46,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
   const p = url.pathname;
+  if (p.startsWith("/share/") || p.endsWith("/share")) return;
   if (p === "/mcp" || p.startsWith("/oauth") || p.startsWith("/.well-known") || p === "/authorize" || p === "/api/session") return;
   if (request.mode === "navigate") {
     event.respondWith(networkFirst(new Request("/", { credentials: "same-origin" })).catch(() => caches.match("/")));
