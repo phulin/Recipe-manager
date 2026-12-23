@@ -3,7 +3,7 @@ import type { Env } from "./env";
 import { getImage } from "./store";
 
 interface Preview {
-  id: string;
+  slug: string;
   title: string;
   image_key: string | null;
 }
@@ -12,8 +12,8 @@ interface Preview {
 async function findPreview(env: Env, path: string) {
   const route = recipeRoute(path);
   if (!route) return null;
-  const row = await env.DB.prepare("SELECT id, title, image_key FROM recipes WHERE id = ?")
-    .bind(route.id).first<Preview>();
+  const row = await env.DB.prepare("SELECT slug, title, image_key FROM recipes WHERE slug = ?")
+    .bind(route.slug).first<Preview>();
   if (!row || recipePath(row, route.mode) !== path.replace(/\/$/, "")) return null;
   return row;
 }

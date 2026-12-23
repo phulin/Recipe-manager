@@ -91,11 +91,12 @@ function toForm(r: Recipe): Form {
 
 const num = (s: string) => (s.trim() === "" ? null : Number(s));
 
-export function Editor({ id }: { id?: string }) {
+export function Editor({ slug }: { slug?: string }) {
   const { navigate, back } = useRouter();
-  const { data: recipe } = useRecipe(id, "edit");
+  const { data: recipe } = useRecipe(slug);
+  const id = recipe?.id;
   const { data: tags } = useQuery("/api/tags", api.tags);
-  const [form, setForm] = useState<Form | null>(id ? null : emptyForm);
+  const [form, setForm] = useState<Form | null>(slug ? null : emptyForm);
   const [photo, setPhoto] = useState<{ blob: Blob; url: string } | null>(null);
   const [removePhoto, setRemovePhoto] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -159,7 +160,7 @@ export function Editor({ id }: { id?: string }) {
       let saved = id ? await api.updateRecipe(id, input) : await api.createRecipe(input);
       if (photo) saved = await api.uploadImage(saved.id, photo.blob);
       else if (removePhoto && saved.imageUrl) saved = await api.removeImage(saved.id);
-      setCached(`/api/recipes/${saved.id}`, saved);
+      setCached(`/api/recipes/slug/${encodeURIComponent(saved.slug)}`, saved);
       setDirty(false);
       toast(id ? "Recipe saved" : "Recipe added");
       navigate(recipePath(saved), { replace: true });

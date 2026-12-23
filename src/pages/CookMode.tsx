@@ -9,10 +9,10 @@ import { useRouter } from "../lib/router";
 import { formatClock, remainingOf, timerStore, toast, useTimers } from "../lib/stores";
 import { IngredientList } from "./RecipeView";
 
-export function CookMode({ id }: { id: string }) {
+export function CookMode({ slug }: { slug: string }) {
   const { search, navigate } = useRouter();
-  const { data: recipe } = useRecipe(id, "cook");
-  const storeKey = `rm-cook-step:${id}`;
+  const { data: recipe } = useRecipe(slug);
+  const storeKey = `rm-cook-step:${slug}`;
   const [step, setStep] = useState(() => Number(sessionStorage.getItem(storeKey) ?? 0) || 0);
   const [dir, setDir] = useState<"fwd" | "back">("fwd");
   const [showIngredients, setShowIngredients] = useState(false);

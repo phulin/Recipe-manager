@@ -28,6 +28,7 @@ export interface Nutrition {
 }
 
 export interface Recipe {
+  slug: string;
   id: string;
   title: string;
   description: string | null;
@@ -55,6 +56,7 @@ export interface Recipe {
 export type RecipeSummary = Pick<
   Recipe,
   | "id"
+  | "slug"
   | "title"
   | "description"
   | "imageUrl"
@@ -102,7 +104,7 @@ export interface PlanEntry {
   note: string | null;
   servings: number | null;
   sort: number;
-  recipe?: Pick<Recipe, "id" | "title" | "imageUrl" | "totalMinutes" | "servings"> | null;
+  recipe?: Pick<Recipe, "id" | "slug" | "title" | "imageUrl" | "totalMinutes" | "servings"> | null;
 }
 
 export interface ShoppingItem {

@@ -89,7 +89,7 @@ function pickRecipeInput(a: Json): RecipeInput {
   return out as RecipeInput;
 }
 
-function recipeUrl(recipe: Pick<Recipe, "id" | "title">) {
+function recipeUrl(recipe: Pick<Recipe, "slug">) {
   return "https://recipes.hulin.house" + recipePath(recipe);
 }
 

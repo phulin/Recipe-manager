@@ -30,6 +30,7 @@ route("GET", "/api/recipes", async ({ env, url }) =>
   ),
 );
 route("POST", "/api/recipes", async ({ req, env }) => json(await store.createRecipe(env, await body<RecipeInput>(req)), { status: 201 }));
+route("GET", "/api/recipes/slug/:slug", async ({ env, params }) => json(await store.getRecipeBySlug(env, decodeURIComponent(params.slug!))));
 route("GET", "/api/recipes/:id", async ({ env, params }) => json(await store.getRecipe(env, params.id!)));
 route("PUT", "/api/recipes/:id", async ({ req, env, params }) => json(await store.updateRecipe(env, params.id!, await body<RecipeInput>(req))));
 route("PATCH", "/api/recipes/:id", async ({ req, env, params }) => json(await store.updateRecipe(env, params.id!, await body<RecipeInput>(req))));

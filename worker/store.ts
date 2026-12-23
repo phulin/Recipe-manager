@@ -1,3 +1,4 @@
+import { recipeSlug } from "../shared/recipeLinks";
 import { formatIngredient, guessAisle, mergeForShopping, normalizeIngredients, normalizeSteps } from "../shared/ingredients";
 import type { Ingredient, Meal, Nutrition, PlanEntry, Recipe, RecipeInput, RecipeSummary, ShoppingItem, Step } from "../shared/types";
 import { MEALS } from "../shared/types";
@@ -9,6 +10,7 @@ import { clampInt, HttpError, newId, nowIso, numOrNull, strOrNull } from "./util
 // ---------------------------------------------------------------------------
 
 interface RecipeRow {
+  slug: string;
   id: string;
   title: string;
   description: string | null;
@@ -47,6 +49,7 @@ function parseJson<T>(s: string | null, fallback: T): T {
 function toRecipe(r: RecipeRow): Recipe {
   return {
     id: r.id,
+    slug: r.slug,
     title: r.title,
     description: r.description,
     servings: r.servings,
@@ -74,6 +77,7 @@ function toRecipe(r: RecipeRow): Recipe {
 function toSummary(r: RecipeRow): RecipeSummary {
   return {
     id: r.id,
+    slug: r.slug,
     title: r.title,
     description: r.description,
     imageUrl: imageUrl(r.image_key),
@@ -137,6 +141,12 @@ export async function listRecipes(env: Env, o: ListOptions = {}): Promise<Recipe
 export async function getRecipe(env: Env, id: string): Promise<Recipe> {
   const row = await env.DB.prepare("SELECT * FROM recipes WHERE id = ?").bind(id).first<RecipeRow>();
   if (!row) throw new HttpError(404, `Recipe ${id} not found`);
+  return toRecipe(row);
+}
+
+export async function getRecipeBySlug(env: Env, slug: string): Promise<Recipe> {
+  const row = await env.DB.prepare("SELECT * FROM recipes WHERE slug = ?").bind(slug).first<RecipeRow>();
+  if (!row) throw new HttpError(404, "Recipe not found");
   return toRecipe(row);
 }
 
@@ -212,8 +222,18 @@ export async function createRecipe(env: Env, input: RecipeInput): Promise<Recipe
   c.created_at = now;
   c.updated_at = now;
   const cols = Object.keys(c);
-  await env.DB.prepare(`INSERT INTO recipes (${cols.join(",")}) VALUES (${cols.map(() => "?").join(",")})`)
-    .bind(...cols.map((k) => c[k] ?? null))
+  // Allocate the first available slug in the INSERT itself, so concurrent writers cannot race.
+  await env.DB.prepare(`WITH RECURSIVE candidates(n, slug) AS (
+      SELECT 1, ?1
+      UNION ALL
+      SELECT n + 1, ?1 || '-' || (n + 1) FROM candidates
+      WHERE EXISTS (SELECT 1 FROM recipes WHERE recipes.slug = candidates.slug)
+    )
+    INSERT INTO recipes (slug, ${cols.join(",")})
+    SELECT slug, ${cols.map(() => "?").join(",")} FROM candidates
+    WHERE NOT EXISTS (SELECT 1 FROM recipes WHERE recipes.slug = candidates.slug)
+    LIMIT 1`)
+    .bind(recipeSlug(String(c.title)), ...cols.map((k) => c[k] ?? null))
     .run();
   return getRecipe(env, id);
 }
@@ -347,6 +367,7 @@ interface PlanRow {
   note: string | null;
   servings: number | null;
   sort: number;
+  r_slug: string;
   r_title: string | null;
   r_image: string | null;
   r_total: number | null;
@@ -370,7 +391,7 @@ export async function listPlan(env: Env, start: string, end: string): Promise<Pl
   checkDate(start, "start");
   checkDate(end, "end");
   const { results } = await env.DB.prepare(
-    `SELECT p.*, r.title AS r_title, r.image_key AS r_image, r.total_minutes AS r_total, r.servings AS r_servings
+    `SELECT p.*, r.slug AS r_slug, r.title AS r_title, r.image_key AS r_image, r.total_minutes AS r_total, r.servings AS r_servings
      FROM meal_plan p LEFT JOIN recipes r ON r.id = p.recipe_id
      WHERE p.date BETWEEN ? AND ?
      ORDER BY p.date, CASE p.meal WHEN 'breakfast' THEN 0 WHEN 'lunch' THEN 1 WHEN 'dinner' THEN 2 ELSE 3 END, p.sort, p.created_at`,
@@ -385,7 +406,7 @@ export async function listPlan(env: Env, start: string, end: string): Promise<Pl
     note: p.note,
     servings: p.servings,
     sort: p.sort,
-    recipe: p.recipe_id && p.r_title ? { id: p.recipe_id, title: p.r_title, imageUrl: imageUrl(p.r_image), totalMinutes: p.r_total, servings: p.r_servings } : null,
+    recipe: p.recipe_id && p.r_title ? { id: p.recipe_id, slug: p.r_slug, title: p.r_title, imageUrl: imageUrl(p.r_image), totalMinutes: p.r_total, servings: p.r_servings } : null,
   }));
 }
 

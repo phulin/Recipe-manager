@@ -19,9 +19,9 @@ const NAV = [
 ];
 
 function Routes({ path, route }: { path: string; route: ReturnType<typeof recipeRoute> }) {
-  if (route?.mode === "cook") return <CookMode id={route.id} key={route.id} />;
-  if (route?.mode === "edit") return <Editor id={route.id} key={route.id} />;
-  if (route) return <RecipeView id={route.id} key={route.id} />;
+  if (route?.mode === "cook") return <CookMode slug={route.slug} key={route.slug} />;
+  if (route?.mode === "edit") return <Editor slug={route.slug} key={route.slug} />;
+  if (route) return <RecipeView slug={route.slug} key={route.slug} />;
   if (path === "/new") return <Editor key="new" />;
   if (path === "/plan") return <Plan />;
   if (path === "/shop") return <Shopping />;

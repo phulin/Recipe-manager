@@ -52,9 +52,9 @@ export function IngredientList({ ingredients, factor, checked, onToggle }: { ing
   );
 }
 
-export function RecipeView({ id }: { id: string }) {
+export function RecipeView({ slug }: { slug: string }) {
   const { navigate, back } = useRouter();
-  const { data: recipe, error, mutate } = useRecipe(id, "view");
+  const { data: recipe, error, mutate } = useRecipe(slug);
   const [servings, setServings] = useState<number | null>(null);
   const [checked, setChecked] = useState<Set<number>>(new Set());
   const [planning, setPlanning] = useState(false);
@@ -123,7 +123,7 @@ export function RecipeView({ id }: { id: string }) {
   const duplicate = async () => {
     try {
       const copy = await api.duplicateRecipe(recipe.id);
-      setCached(`/api/recipes/${copy.id}`, copy);
+      setCached(`/api/recipes/slug/${encodeURIComponent(copy.slug)}`, copy);
       navigate(recipePath(copy, "edit"));
     } catch (e) {
       toast((e as Error).message, "error");
