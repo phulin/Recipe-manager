@@ -58,6 +58,7 @@ export function RecipeView({ slug }: { slug: string }) {
   const { data: recipe, error, mutate } = useRecipe(slug);
   const [servings, setServings] = useState<number | null>(null);
   const [checked, setChecked] = useState<Set<number>>(new Set());
+  const [copying, setCopying] = useState(false);
   const [sharing, setSharing] = useState(false);
   const [planning, setPlanning] = useState(false);
 
@@ -112,6 +113,33 @@ export function RecipeView({ slug }: { slug: string }) {
     }
   };
 
+  const share = async () => {
+    setCopying(true);
+    const link = api.share(recipe.id, "POST").then(({ path }) => {
+      if (!path) throw new Error("Could not create a public link.");
+      return new URL(path, location.origin).href;
+    });
+    try {
+      // Start the clipboard write during the tap, even while the link is being created.
+      if (navigator.clipboard?.write && typeof ClipboardItem !== "undefined") {
+        const text = link.then(url => new Blob([url], { type: "text/plain" }));
+        await navigator.clipboard.write([new ClipboardItem({ "text/plain": text })]);
+      } else {
+        await navigator.clipboard.writeText(await link);
+      }
+      toast("Public link copied");
+    } catch {
+      try {
+        const url = await link;
+        window.prompt("Copy this public link", url);
+      } catch (error) {
+        toast((error as Error).message, "error");
+      }
+    } finally {
+      setCopying(false);
+    }
+  };
+
   const copyLink = async () => {
     const url = new URL(recipePath(recipe), location.origin).href;
     try {
@@ -159,7 +187,7 @@ export function RecipeView({ slug }: { slug: string }) {
           <ArrowLeft size={22} />
         </button>
         <div className="row">
-          <button className="btn small" onClick={() => setSharing(true)}><Share2 size={18} /> Share</button>
+          <button className="btn small" disabled={copying} onClick={share} title="Copy public link"><Share2 size={18} /> Share</button>
           <button className="icon-btn outlined" onClick={() => patch({ favorite: !recipe.favorite })} aria-pressed={recipe.favorite} aria-label={recipe.favorite ? "Remove from favorites" : "Add to favorites"} style={{ color: recipe.favorite ? "var(--chili)" : undefined }}>
             <Heart size={21} fill={recipe.favorite ? "currentColor" : "none"} />
           </button>
@@ -180,6 +208,9 @@ export function RecipeView({ slug }: { slug: string }) {
                 </button>
                 <button role="menuitem" onClick={() => (close(), void cooked())}>
                   <UtensilsCrossed size={19} /> Mark as cooked today
+                </button>
+                <button role="menuitem" onClick={() => (close(), setSharing(true))}>
+                  <Share2 size={19} /> Manage public link
                 </button>
                 <button role="menuitem" onClick={() => (close(), void copyLink())}>
                   <Link2 size={19} /> Copy household link
