@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { getCached, onStale, setCached, subscribe } from "./api";
+import { recipePath, type RecipeMode } from "../../shared/recipeLinks";
+import { useRouter } from "./router";
+import { api, getCached, onStale, setCached, subscribe } from "./api";
 
 /**
  * Cached query: returns the last known value immediately and refreshes in the background.
@@ -41,6 +43,19 @@ export function useQuery<T>(key: string | null, fetcher: () => Promise<T>) {
   }, [key, refresh]);
 
   return { data, error, loading: loading && data === undefined, refreshing: loading, refresh, mutate: (v: T) => key && setCached(key, v) };
+}
+
+// Refresh a stale title in place after sign-in, preserving cook settings and back navigation.
+export function useRecipe(id: string | undefined, mode: RecipeMode) {
+  const { path, navigate } = useRouter();
+  const query = useQuery(id ? `/api/recipes/${id}` : null, () => api.recipe(id!));
+  const canonical = query.data && recipePath(query.data, mode);
+  useEffect(() => {
+    if (canonical && canonical !== path && location.pathname === path) {
+      navigate(canonical + location.search + location.hash, { replace: true });
+    }
+  }, [canonical, path, navigate]);
+  return query;
 }
 
 export function useMediaQuery(q: string): boolean {

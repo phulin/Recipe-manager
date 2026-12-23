@@ -1,13 +1,14 @@
-import { ArrowLeft, CalendarPlus, ChefHat, Copy, ExternalLink, Heart, MoreHorizontal, Pencil, Trash2, UtensilsCrossed } from "lucide-react";
+import { ArrowLeft, CalendarPlus, ChefHat, Copy, ExternalLink, Heart, Link2, MoreHorizontal, Pencil, Trash2, UtensilsCrossed } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { formatAmount, formatMinutes } from "../../shared/ingredients";
 import type { Ingredient, Recipe } from "../../shared/types";
 import { AddToPlanSheet, ServingsStepper } from "../components/PlanSheet";
 import { StepText } from "../components/StepText";
 import { Menu, RecipePhoto, Stars } from "../components/ui";
+import { recipePath } from "../../shared/recipeLinks";
 import { api, setCached } from "../lib/api";
 import { sinceText } from "../lib/dates";
-import { useQuery } from "../lib/hooks";
+import { useRecipe } from "../lib/hooks";
 import { Link, useRouter } from "../lib/router";
 import { toast } from "../lib/stores";
 
@@ -53,7 +54,7 @@ export function IngredientList({ ingredients, factor, checked, onToggle }: { ing
 
 export function RecipeView({ id }: { id: string }) {
   const { navigate, back } = useRouter();
-  const { data: recipe, error, mutate } = useQuery(`/api/recipes/${id}`, () => api.recipe(id));
+  const { data: recipe, error, mutate } = useRecipe(id, "view");
   const [servings, setServings] = useState<number | null>(null);
   const [checked, setChecked] = useState<Set<number>>(new Set());
   const [planning, setPlanning] = useState(false);
@@ -109,11 +110,21 @@ export function RecipeView({ id }: { id: string }) {
     }
   };
 
+  const copyLink = async () => {
+    const url = new URL(recipePath(recipe), location.origin).href;
+    try {
+      await navigator.clipboard.writeText(url);
+      toast("Recipe link copied");
+    } catch {
+      window.prompt("Copy this recipe link", url);
+    }
+  };
+
   const duplicate = async () => {
     try {
       const copy = await api.duplicateRecipe(recipe.id);
       setCached(`/api/recipes/${copy.id}`, copy);
-      navigate(`/r/${copy.id}/edit`);
+      navigate(recipePath(copy, "edit"));
     } catch (e) {
       toast((e as Error).message, "error");
     }
@@ -136,7 +147,7 @@ export function RecipeView({ id }: { id: string }) {
   else if (recipe.yieldText) stats.push(["Makes", recipe.yieldText]);
   const last = sinceText(recipe.lastCooked);
 
-  const cookHref = `/r/${recipe.id}/cook${servings && servings !== recipe.servings ? `?servings=${servings}` : ""}`;
+  const cookHref = `${recipePath(recipe, "cook")}${servings && servings !== recipe.servings ? `?servings=${servings}` : ""}`;
 
   return (
     <article>
@@ -148,7 +159,7 @@ export function RecipeView({ id }: { id: string }) {
           <button className="icon-btn outlined" onClick={() => patch({ favorite: !recipe.favorite })} aria-pressed={recipe.favorite} aria-label={recipe.favorite ? "Remove from favorites" : "Add to favorites"} style={{ color: recipe.favorite ? "var(--chili)" : undefined }}>
             <Heart size={21} fill={recipe.favorite ? "currentColor" : "none"} />
           </button>
-          <Link to={`/r/${recipe.id}/edit`} className="icon-btn outlined" aria-label="Edit recipe">
+          <Link to={recipePath(recipe, "edit")} className="icon-btn outlined" aria-label="Edit recipe">
             <Pencil size={20} />
           </Link>
           <Menu
@@ -165,6 +176,9 @@ export function RecipeView({ id }: { id: string }) {
                 </button>
                 <button role="menuitem" onClick={() => (close(), void cooked())}>
                   <UtensilsCrossed size={19} /> Mark as cooked today
+                </button>
+                <button role="menuitem" onClick={() => (close(), void copyLink())}>
+                  <Link2 size={19} /> Copy recipe link
                 </button>
                 <button role="menuitem" onClick={() => (close(), void duplicate())}>
                   <Copy size={19} /> Duplicate and edit

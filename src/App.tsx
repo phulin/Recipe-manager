@@ -2,7 +2,8 @@ import { BookOpen, CalendarDays, CookingPot, LogOut, ShoppingBasket } from "luci
 import { useCallback, useEffect, useState } from "react";
 import { TimerDock, Toasts } from "./components/ui";
 import { api, onUnauthorized } from "./lib/api";
-import { Link, match, Router, useRouter } from "./lib/router";
+import { recipeRoute } from "../shared/recipeLinks";
+import { Link, Router, useRouter } from "./lib/router";
 import { CookMode } from "./pages/CookMode";
 import { Editor } from "./pages/Editor";
 import { Library } from "./pages/Library";
@@ -17,12 +18,10 @@ const NAV = [
   { to: "/shop", label: "Shopping", icon: ShoppingBasket, active: (p: string) => p.startsWith("/shop") },
 ];
 
-function Routes() {
-  const { path } = useRouter();
-  let m: Record<string, string> | null;
-  if ((m = match("/r/:id/cook", path))) return <CookMode id={m.id!} key={m.id} />;
-  if ((m = match("/r/:id/edit", path))) return <Editor id={m.id!} key={`e${m.id}`} />;
-  if ((m = match("/r/:id", path))) return <RecipeView id={m.id!} key={m.id} />;
+function Routes({ path, route }: { path: string; route: ReturnType<typeof recipeRoute> }) {
+  if (route?.mode === "cook") return <CookMode id={route.id} key={route.id} />;
+  if (route?.mode === "edit") return <Editor id={route.id} key={route.id} />;
+  if (route) return <RecipeView id={route.id} key={route.id} />;
   if (path === "/new") return <Editor key="new" />;
   if (path === "/plan") return <Plan />;
   if (path === "/shop") return <Shopping />;
@@ -31,8 +30,9 @@ function Routes() {
 
 function Shell({ onLogout }: { onLogout: () => void }) {
   const { path } = useRouter();
-  const cooking = !!match("/r/:id/cook", path);
-  const editing = path === "/new" || !!match("/r/:id/edit", path);
+  const route = recipeRoute(path);
+  const cooking = route?.mode === "cook";
+  const editing = path === "/new" || route?.mode === "edit";
 
   useEffect(() => {
     const titles: Record<string, string> = { "/plan": "Meal plan", "/shop": "Shopping" };
@@ -62,7 +62,7 @@ function Shell({ onLogout }: { onLogout: () => void }) {
       </aside>
 
       <main className="main">
-        <Routes />
+        <Routes path={path} route={route} />
       </main>
 
       {!cooking ? (

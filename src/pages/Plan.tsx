@@ -3,6 +3,7 @@ import { useState } from "react";
 import { MEALS, type Meal, type PlanEntry } from "../../shared/types";
 import { AddToPlanSheet, MEAL_LABEL } from "../components/PlanSheet";
 import { RecipePhoto } from "../components/ui";
+import { recipePath } from "../../shared/recipeLinks";
 import { api } from "../lib/api";
 import { addDays, fmtDay, fmtRange, fromISO, startOfWeek, todayISO, weekDays } from "../lib/dates";
 import { useQuery } from "../lib/hooks";
@@ -98,7 +99,7 @@ export function Plan() {
                     .map((e) => (
                       <div key={e.id} className="plan-item">
                         {e.recipe ? (
-                          <Link to={`/r/${e.recipe.id}`} className="row grow" aria-label={e.recipe.title}>
+                          <Link to={recipePath(e.recipe)} className="row grow" aria-label={e.recipe.title}>
                             <span className="thumb">
                               <RecipePhoto title={e.recipe.title} src={e.recipe.imageUrl} />
                             </span>

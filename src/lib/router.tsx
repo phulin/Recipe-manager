@@ -20,8 +20,8 @@ export function Router({ children }: { children: ReactNode }) {
 
   const navigate = useCallback((to: string, opts?: { replace?: boolean }) => {
     const u = new URL(to, location.origin);
-    if (u.pathname + u.search === location.pathname + location.search) return;
-    history[opts?.replace ? "replaceState" : "pushState"]({ idx: (history.state?.idx ?? 0) + (opts?.replace ? 0 : 1) }, "", u.pathname + u.search);
+    if (u.pathname + u.search + u.hash === location.pathname + location.search + location.hash) return;
+    history[opts?.replace ? "replaceState" : "pushState"]({ idx: (history.state?.idx ?? 0) + (opts?.replace ? 0 : 1) }, "", u.pathname + u.search + u.hash);
     setLoc({ path: u.pathname, search: u.search });
     if (!opts?.replace) window.scrollTo({ top: 0 });
   }, []);
@@ -41,19 +41,6 @@ export function useRouter() {
   const r = useContext(Ctx);
   if (!r) throw new Error("useRouter outside Router");
   return r;
-}
-
-/** Match "/r/:id/cook" style patterns. */
-export function match(pattern: string, path: string): Record<string, string> | null {
-  const p = pattern.split("/").filter(Boolean);
-  const s = path.split("/").filter(Boolean);
-  if (p.length !== s.length) return null;
-  const params: Record<string, string> = {};
-  for (let i = 0; i < p.length; i++) {
-    if (p[i]!.startsWith(":")) params[p[i]!.slice(1)] = decodeURIComponent(s[i]!);
-    else if (p[i] !== s[i]) return null;
-  }
-  return params;
 }
 
 export function Link({ to, children, className, replace, ...rest }: { to: string; children: ReactNode; className?: string; replace?: boolean; "aria-label"?: string; "aria-current"?: "page" | undefined }) {

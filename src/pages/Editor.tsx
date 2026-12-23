@@ -3,8 +3,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { normalizeIngredients, normalizeSteps } from "../../shared/ingredients";
 import type { Recipe, RecipeInput } from "../../shared/types";
 import { TagInput } from "../components/ui";
+import { recipePath } from "../../shared/recipeLinks";
 import { api, setCached } from "../lib/api";
-import { useQuery } from "../lib/hooks";
+import { useQuery, useRecipe } from "../lib/hooks";
 import { prepareImage } from "../lib/image";
 import { useRouter } from "../lib/router";
 import { toast } from "../lib/stores";
@@ -92,7 +93,7 @@ const num = (s: string) => (s.trim() === "" ? null : Number(s));
 
 export function Editor({ id }: { id?: string }) {
   const { navigate, back } = useRouter();
-  const { data: recipe } = useQuery(id ? `/api/recipes/${id}` : null, () => api.recipe(id!));
+  const { data: recipe } = useRecipe(id, "edit");
   const { data: tags } = useQuery("/api/tags", api.tags);
   const [form, setForm] = useState<Form | null>(id ? null : emptyForm);
   const [photo, setPhoto] = useState<{ blob: Blob; url: string } | null>(null);
@@ -161,7 +162,7 @@ export function Editor({ id }: { id?: string }) {
       setCached(`/api/recipes/${saved.id}`, saved);
       setDirty(false);
       toast(id ? "Recipe saved" : "Recipe added");
-      navigate(`/r/${saved.id}`, { replace: true });
+      navigate(recipePath(saved), { replace: true });
     } catch (e) {
       toast((e as Error).message, "error");
       setSaving(false);
@@ -173,7 +174,7 @@ export function Editor({ id }: { id?: string }) {
   return (
     <div>
       <div className="page-head" style={{ alignItems: "center", justifyContent: "flex-start" }}>
-        <button className="icon-btn outlined" onClick={() => back(id ? `/r/${id}` : "/")} aria-label="Cancel">
+        <button className="icon-btn outlined" onClick={() => back(recipe ? recipePath(recipe) : "/")} aria-label="Cancel">
           <ArrowLeft size={22} />
         </button>
         <h1 className="page-title" style={{ fontSize: "clamp(28px, 5vw, 40px)" }}>
@@ -312,7 +313,7 @@ export function Editor({ id }: { id?: string }) {
         </div>
 
         <div className="save-bar">
-          <button type="button" className="btn" onClick={() => back(id ? `/r/${id}` : "/")}>
+          <button type="button" className="btn" onClick={() => back(recipe ? recipePath(recipe) : "/")}>
             Cancel
           </button>
           <button type="submit" className="btn primary" disabled={saving}>

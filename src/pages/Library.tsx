@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import { formatMinutes } from "../../shared/ingredients";
 import type { RecipeSummary } from "../../shared/types";
 import { RecipePhoto } from "../components/ui";
+import { recipePath } from "../../shared/recipeLinks";
 import { api } from "../lib/api";
 import { useQuery } from "../lib/hooks";
 import { Link, useRouter } from "../lib/router";
@@ -151,7 +152,7 @@ export function Library() {
 
       <div className="grid">
         {list.map((r, i) => (
-          <Link key={r.id} to={`/r/${r.id}`} className="card">
+          <Link key={r.id} to={recipePath(r)} className="card">
             <div className="photo">
               <RecipePhoto title={r.title} src={r.imageUrl} eager={i < 6} />
               {r.favorite ? (

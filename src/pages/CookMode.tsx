@@ -2,15 +2,16 @@ import { ArrowLeft, ArrowRight, Check, ListChecks, Timer, X } from "lucide-react
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { detectTimers, formatAmount, ingredientsInStep } from "../../shared/ingredients";
 import { TimerDock } from "../components/ui";
+import { recipePath } from "../../shared/recipeLinks";
 import { api } from "../lib/api";
-import { useQuery, useWakeLock } from "../lib/hooks";
+import { useRecipe, useWakeLock } from "../lib/hooks";
 import { useRouter } from "../lib/router";
 import { formatClock, remainingOf, timerStore, toast, useTimers } from "../lib/stores";
 import { IngredientList } from "./RecipeView";
 
 export function CookMode({ id }: { id: string }) {
   const { search, navigate } = useRouter();
-  const { data: recipe } = useQuery(`/api/recipes/${id}`, () => api.recipe(id));
+  const { data: recipe } = useRecipe(id, "cook");
   const storeKey = `rm-cook-step:${id}`;
   const [step, setStep] = useState(() => Number(sessionStorage.getItem(storeKey) ?? 0) || 0);
   const [dir, setDir] = useState<"fwd" | "back">("fwd");
@@ -38,7 +39,7 @@ export function CookMode({ id }: { id: string }) {
     [recipe, step, total],
   );
 
-  const exit = useCallback(() => navigate(`/r/${id}`, { replace: true }), [id, navigate]);
+  const exit = useCallback(() => navigate(recipe ? recipePath(recipe) : "/", { replace: true }), [recipe, navigate]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

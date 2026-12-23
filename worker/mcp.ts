@@ -1,4 +1,5 @@
-import type { RecipeInput } from "../shared/types";
+import { recipePath } from "../shared/recipeLinks";
+import type { Recipe, RecipeInput } from "../shared/types";
 import type { Env } from "./env";
 import { fetchRecipePage } from "./importer";
 import * as store from "./store";
@@ -88,21 +89,27 @@ function pickRecipeInput(a: Json): RecipeInput {
   return out as RecipeInput;
 }
 
-async function withImage(env: Env, recipe: { id: string }, imageUrl: unknown) {
+function recipeUrl(recipe: Pick<Recipe, "id" | "title">) {
+  return "https://recipes.hulin.house" + recipePath(recipe);
+}
+
+async function withImage(env: Env, recipe: Recipe, imageUrl: unknown) {
+  const url = recipeUrl(recipe);
   if (typeof imageUrl === "string" && imageUrl) {
     try {
-      return { recipe: await store.importImageFromUrl(env, recipe.id, imageUrl), imageWarning: null };
+      return { url, recipe: await store.importImageFromUrl(env, recipe.id, imageUrl), imageWarning: null };
     } catch (e) {
-      return { recipe, imageWarning: `Recipe saved, but the image could not be stored: ${(e as Error).message}` };
+      return { url, recipe, imageWarning: `Recipe saved, but the image could not be stored: ${(e as Error).message}` };
     }
   }
-  return { recipe, imageWarning: null };
+  return { url, recipe, imageWarning: null };
 }
 
 function compact(r: Awaited<ReturnType<typeof store.listRecipes>>[number]) {
   return {
     id: r.id,
     title: r.title,
+    url: recipeUrl(r),
     tags: r.tags,
     totalMinutes: r.totalMinutes,
     servings: r.servings,
@@ -150,7 +157,8 @@ const TOOLS: Tool[] = [
     annotations: { readOnlyHint: true },
     run: async (a, env) => {
       const r = await store.getRecipe(env, String(a.id));
-      return a.format === "text" ? store.recipeToText(r) : r;
+      const url = recipeUrl(r);
+      return a.format === "text" ? `${store.recipeToText(r)}\n\n${url}` : { ...r, url };
     },
   },
   {

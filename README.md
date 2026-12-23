@@ -120,4 +120,4 @@ npm run dev                           # http://localhost:5173
 
 - The site requires the household password; sessions are HMAC-signed, HTTP-only cookies valid for 180 days. Failed logins are limited to 10 per IP per 15 minutes.
 - The MCP endpoint only accepts OAuth tokens granted through the consent page (which requires `OWNER_PASSWORD`) or the optional static key. OAuth tokens and grants are stored hashed in KV.
-- Photos are served only to signed-in browsers.
+- Use **More actions → Copy recipe link** to share a recipe. Anyone with the current link can see the recipe title and photo without signing in, including preview services that may cache them. The recipe API and original `/img/` route still require sign-in. Ingredients, instructions and notes stay private.
